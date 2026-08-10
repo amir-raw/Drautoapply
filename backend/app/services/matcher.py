@@ -139,10 +139,13 @@ class FormMatcher:
             "linkedin": ["linkedin", "linkedin url", "linkedin profile"],
             "github": ["github", "github url", "github profile"],
             "website": ["website", "personal website", "portfolio url"],
-            "address": ["address", "street address", "city", "location"],
+            "address": ["address", "street address", "city", "location", "zip"],
             "highest_degree": ["highest degree", "degree", "education level", "qualification"],
             "university": ["university", "school", "college", "institution"],
             "major": ["major", "field of study", "discipline", "department"],
+            "salary_expectation": ["desired salary", "expected salary", "salary expectation", "compensation"],
+            "start_date": ["start date", "available date", "notice period", "when can you start"],
+            "relocation": ["willing to relocate", "relocate", "relocation"],
             "eeo_gender": ["gender", "sex"],
             "eeo_ethnicity": ["race", "ethnicity", "hispanic"],
             "eeo_veteran": ["veteran", "military"],
@@ -189,6 +192,6 @@ Respond strictly with a JSON object with a single key "answer" containing your r
         }
 
         res = self.llm.generate_json(prompt, schema=schema)
-        if isinstance(res, dict) and "answer" in res:
+        if isinstance(res, dict) and "answer" in res and res["answer"]:
             return res["answer"]
-        return "Dedicated applicant with strong background aligned with the position."
+        return "Experienced candidate with strong background aligned with the position."

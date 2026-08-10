@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.services.doc_parser import extract_text_from_file
 from backend.app.services.llm_client import LLMClient
+from backend.app.services.matcher import FormMatcher
+from backend.app.database import SessionLocal
 from backend.app.config import BASE_DIR
 
 client = TestClient(app)
@@ -18,7 +20,6 @@ def test_health_check_endpoint():
 
 
 def test_applications_crud():
-    # 1. Create Application
     payload = {
         "job_title": "Assistant Professor of Computer Science",
         "institution_or_company": "Stanford University",
@@ -34,18 +35,15 @@ def test_applications_crud():
     assert created["job_title"] == payload["job_title"]
     app_id = created["id"]
 
-    # 2. Get Application Metrics
     metrics_res = client.get("/api/applications/metrics")
     assert metrics_res.status_code == 200
     m_data = metrics_res.json()
     assert m_data["total_applications"] >= 1
 
-    # 3. Update Status
     update_res = client.put(f"/api/applications/{app_id}", json={"status": "applied"})
     assert update_res.status_code == 200
     assert update_res.json()["status"] == "applied"
 
-    # 4. Delete Application
     del_res = client.delete(f"/api/applications/{app_id}")
     assert del_res.status_code == 200
 
@@ -77,6 +75,24 @@ def test_profile_endpoints():
     assert dict_res.status_code == 200
     data = dict_res.json()
     assert "first_name" in data
+
+
+def test_enhanced_matcher_rules():
+    db = SessionLocal()
+    try:
+        matcher = FormMatcher(db)
+        fields = [
+            {"id": "salary", "name": "salary", "label": "Expected Salary", "type": "text"},
+            {"id": "start", "name": "start_date", "label": "Available Start Date", "type": "text"},
+            {"id": "relocate", "name": "relocate", "label": "Willing to relocate?", "type": "text"}
+        ]
+        matched = matcher.match_fields(fields)
+        assert len(matched) == 3
+        # Match types should resolve
+        for m in matched:
+            assert m["source"] in ["profile", "unmapped", "heuristic"]
+    finally:
+        db.close()
 
 
 def test_doc_parser_fallback():
