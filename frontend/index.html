@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoApply AI - Privacy-First Academic & Industry Application Engine</title>
+    <meta name="description" content="Local, privacy-first automated job application engine and tracking dashboard powered by local LLMs and Playwright.">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom Styling -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="dark-theme">
+    <!-- Header Navigation -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>AutoApply <span class="badge-ai">AI</span></h1>
+                    <span class="sub-text"><i class="fa-solid fa-shield-halved"></i> 100% Local & Private</span>
+                </div>
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-tab="tab-dashboard">
+                    <i class="fa-solid fa-chart-kanban"></i> Dashboard
+                </button>
+                <button class="nav-tab" data-tab="tab-control-center">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Control Center
+                </button>
+                <button class="nav-tab" data-tab="tab-crawler">
+                    <i class="fa-solid fa-spider"></i> Autonomous Crawler
+                </button>
+                <button class="nav-tab" data-tab="tab-documents">
+                    <i class="fa-solid fa-folder-open"></i> Documents & Profile
+                </button>
+                <button class="nav-tab" data-tab="tab-settings">
+                    <i class="fa-solid fa-sliders"></i> AI Settings
+                </button>
+            </nav>
+
+            <div class="header-status">
+                <div class="ollama-pill" id="ollama-status-pill">
+                    <span class="status-dot offline"></span>
+                    <span class="status-label">Local LLM: Checking...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="app-main">
+        <!-- Toast Container -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Tab 1: Applications Dashboard -->
+        <section id="tab-dashboard" class="tab-content active">
+            <!-- Metrics Summary Bar -->
+            <div class="metrics-grid">
+                <div class="metric-card glass">
+                    <div class="metric-icon total"><i class="fa-solid fa-briefcase"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-value" id="metric-total">0</span>
+                        <span class="metric-title">Total Applications</span>
+                    </div>
+                </div>
+                <div class="metric-card glass">
+                    <div class="metric-icon academic"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-value" id="metric-academic">0</span>
+                        <span class="metric-title">Academic Applications</span>
+                    </div>
+                </div>
+                <div class="metric-card glass">
+                    <div class="metric-icon industry"><i class="fa-solid fa-building"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-value" id="metric-industry">0</span>
+                        <span class="metric-title">Industry Applications</span>
+                    </div>
+                </div>
+                <div class="metric-card glass">
+                    <div class="metric-icon rate"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-value" id="metric-rate">0%</span>
+                        <span class="metric-title">Interview Rate</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar & Controls -->
+            <div class="toolbar glass">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-app-input" placeholder="Search applications by title or company...">
+                </div>
+
+                <div class="filter-group">
+                    <select id="filter-job-type" class="select-styled">
+                        <option value="">All Job Types</option>
+                        <option value="academic">Academic</option>
+                        <option value="industry">Industry</option>
+                    </select>
+
+                    <select id="filter-status" class="select-styled">
+                        <option value="">All Statuses</option>
+                        <option value="saved">Saved</option>
+                        <option value="applied">Applied</option>
+                        <option value="interviewing">Interviewing</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+
+                    <div class="view-toggle">
+                        <button class="toggle-btn active" id="view-kanban-btn" title="Kanban View">
+                            <i class="fa-solid fa-table-columns"></i>
+                        </button>
+                        <button class="toggle-btn" id="view-table-btn" title="Table View">
+                            <i class="fa-solid fa-list-check"></i>
+                        </button>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-add-app">
+                        <i class="fa-solid fa-plus"></i> Add Application
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kanban Board View -->
+            <div id="view-kanban" class="kanban-board">
+                <!-- Column: Saved -->
+                <div class="kanban-column" data-status="saved">
+                    <div class="column-header">
+                        <span class="status-indicator saved"></span>
+                        <h3 class="column-title">Saved</h3>
+                        <span class="column-count" id="count-saved">0</span>
+                    </div>
+                    <div class="kanban-cards" id="cards-saved"></div>
+                </div>
+
+                <!-- Column: Applied -->
+                <div class="kanban-column" data-status="applied">
+                    <div class="column-header">
+                        <span class="status-indicator applied"></span>
+                        <h3 class="column-title">Applied</h3>
+                        <span class="column-count" id="count-applied">0</span>
+                    </div>
+                    <div class="kanban-cards" id="cards-applied"></div>
+                </div>
+
+                <!-- Column: Interviewing -->
+                <div class="kanban-column" data-status="interviewing">
+                    <div class="column-header">
+                        <span class="status-indicator interviewing"></span>
+                        <h3 class="column-title">Interviewing</h3>
+                        <span class="column-count" id="count-interviewing">0</span>
+                    </div>
+                    <div class="kanban-cards" id="cards-interviewing"></div>
+                </div>
+
+                <!-- Column: Accepted -->
+                <div class="kanban-column" data-status="accepted">
+                    <div class="column-header">
+                        <span class="status-indicator accepted"></span>
+                        <h3 class="column-title">Accepted</h3>
+                        <span class="column-count" id="count-accepted">0</span>
+                    </div>
+                    <div class="kanban-cards" id="cards-accepted"></div>
+                </div>
+
+                <!-- Column: Rejected -->
+                <div class="kanban-column" data-status="rejected">
+                    <div class="column-header">
+                        <span class="status-indicator rejected"></span>
+                        <h3 class="column-title">Rejected</h3>
+                        <span class="column-count" id="count-rejected">0</span>
+                    </div>
+                    <div class="kanban-cards" id="cards-rejected"></div>
+                </div>
+            </div>
+
+            <!-- Table View (Hidden by default) -->
+            <div id="view-table" class="table-container glass hidden">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Job Title</th>
+                            <th>Institution / Company</th>
+                            <th>Job Type</th>
+                            <th>Status</th>
+                            <th>Applied Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applications-table-body">
+                        <!-- Dynamic Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 2: Application Control Center -->
+        <section id="tab-control-center" class="tab-content">
+            <div class="control-grid">
+                <!-- URL Trigger Box -->
+                <div class="glass-card control-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-robot text-accent"></i> Launch Auto-Fill Automation</h2>
+                        <p class="text-muted">Enter any job posting or application URL (Interfolio, Greenhouse, Workday, Lever, etc.) to trigger local AI field matching & headed Playwright browser auto-fill.</p>
+                    </div>
+
+                    <form id="form-trigger-automation" class="control-form">
+                        <div class="form-group">
+                            <label for="input-job-url">Job Posting / Application Portal URL</label>
+                            <div class="input-with-button">
+                                <input type="url" id="input-job-url" class="input-styled" placeholder="https://job-board.com/apply/12345" required>
+                                <button type="submit" class="btn btn-accent btn-lg" id="btn-run-automation">
+                                    <i class="fa-solid fa-play"></i> Auto-Fill Job
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="select-portal-type">Job Portal Type Classification</label>
+                                <select id="select-portal-type" class="select-styled">
+                                    <option value="auto">Auto-Detect (Academic vs Industry)</option>
+                                    <option value="academic">Academic (Interfolio, University HR, AJO)</option>
+                                    <option value="industry">Industry (Workday, Greenhouse, Lever, Indeed)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="select-automation-mode">Execution Mode</label>
+                                <select id="select-automation-mode" class="select-styled">
+                                    <option value="review">Human-in-the-Loop (Pause for Review)</option>
+                                    <option value="autonomous">⚡ Fully Autonomous (Auto-Submit)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Realtime Execution Stream -->
+                    <div class="execution-log-box" id="execution-log-box">
+                        <div class="log-header">
+                            <span><i class="fa-solid fa-terminal"></i> Live Automation Audit Trail</span>
+                            <span class="badge" id="auto-status-badge">Idle</span>
+                        </div>
+                        <div class="log-content" id="log-content-stream">
+                            <div class="log-line text-muted">Ready to launch browser automation...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Information Side Card -->
+                <div class="glass-card side-info-card">
+                    <h3><i class="fa-solid fa-lightbulb text-warning"></i> How AutoApply AI Works</h3>
+                    <ul class="info-list">
+                        <li>
+                            <i class="fa-solid fa-1"></i>
+                            <div>
+                                <strong>Local Document Extraction</strong>
+                                <span>Extracts text from your uploaded CV, Teaching/Research statements, and cover letters.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-2"></i>
+                            <div>
+                                <strong>Local LLM Context Matching</strong>
+                                <span>Uses 8B parameter models (`ollama` / `llama.cpp`) with strict JSON schema enforcement to match form inputs to candidate qualifications.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-3"></i>
+                            <div>
+                                <strong>Headed Playwright Automation</strong>
+                                <span>Opens a visible browser window, detects inputs, selects dropdowns, populates text boxes, and attaches files.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-4"></i>
+                            <div>
+                                <strong>Toggleable Autonomous Mode</strong>
+                                <span>Choose between reviewing before submission OR letting the engine submit autonomously.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: Autonomous Crawler & Accounts -->
+        <section id="tab-crawler" class="tab-content">
+            <div class="control-grid">
+                <!-- Left: Crawler Control -->
+                <div class="glass-card control-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-spider text-accent"></i> Autonomous Job Crawler</h2>
+                        <p class="text-muted">Search LinkedIn Jobs, Indeed, Workday, etc. Automatically discover postings, extract requirements, and queue or auto-apply.</p>
+                    </div>
+
+                    <form id="form-run-crawler" class="control-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="crawl-query">Search Keywords / Job Title</label>
+                                <input type="text" id="crawl-query" class="input-styled" placeholder="e.g. Assistant Professor, ML Engineer" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="crawl-location">Location / Region</label>
+                                <input type="text" id="crawl-location" class="input-styled" value="Remote" placeholder="e.g. Remote, Boston, MA">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="crawl-platform">Target Platform</label>
+                                <select id="crawl-platform" class="select-styled">
+                                    <option value="all">All Supported (LinkedIn, Indeed, Workday)</option>
+                                    <option value="linkedin">LinkedIn Jobs</option>
+                                    <option value="indeed">Indeed</option>
+                                    <option value="workday">Workday Portals</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="crawl-max">Max Listings to Crawl</label>
+                                <input type="number" id="crawl-max" class="input-styled" value="5" min="1" max="20">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                                <input type="checkbox" id="crawl-auto-apply" style="width:18px; height:18px;">
+                                <strong>⚡ Fully Autonomous Auto-Apply Pipeline</strong>
+                                <span class="text-muted">(Automatically fill and submit discovered jobs using local LLM)</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-accent btn-lg" id="btn-start-crawler">
+                            <i class="fa-solid fa-magnifying-glass"></i> Launch Autonomous Crawl & Apply
+                        </button>
+                    </form>
+
+                    <!-- Crawler Stream Output -->
+                    <div class="execution-log-box" style="margin-top:24px;">
+                        <div class="log-header">
+                            <span><i class="fa-solid fa-terminal"></i> Crawler Log & Discovered Postings</span>
+                            <span class="badge" id="crawler-status-badge">Idle</span>
+                        </div>
+                        <div class="log-content" id="crawler-log-stream">
+                            <div class="log-line text-muted">Ready to launch job search crawler...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Credentials Manager -->
+                <div class="glass-card side-info-card">
+                    <h3><i class="fa-solid fa-key text-accent"></i> Platform Account Credentials</h3>
+                    <p class="text-muted" style="font-size:13px; margin-bottom:16px;">Save login credentials for automated sign-in on target portals (e.g. LinkedIn, Workday, Indeed).</p>
+
+                    <form id="form-save-credential" style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
+                        <div class="form-group">
+                            <label for="cred-platform">Platform</label>
+                            <select id="cred-platform" class="select-styled" required>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="workday">Workday</option>
+                                <option value="indeed">Indeed</option>
+                                <option value="custom">Custom University HR</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="cred-username">Username / Email</label>
+                            <input type="text" id="cred-username" class="input-styled" required placeholder="user@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="cred-password">Account Password</label>
+                            <input type="password" id="cred-password" class="input-styled" required placeholder="••••••••">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-lock"></i> Save Encrypted Credential
+                        </button>
+                    </form>
+
+                    <h3>Saved Credentials</h3>
+                    <div id="credentials-list" class="doc-list" style="margin-top:10px;">
+                        <!-- Dynamic list -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 4: Documents & Profile -->
+        <section id="tab-documents" class="tab-content">
+            <div class="profile-grid">
+                <!-- Left: Document Library -->
+                <div class="glass-card doc-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-file-pdf text-accent"></i> Document Library</h2>
+                        <p class="text-muted">Upload your CV, Cover Letter, Research & Teaching Statements. Extracted text is fed into local AI for question answering.</p>
+                    </div>
+
+                    <!-- Upload Form -->
+                    <form id="form-upload-doc" class="upload-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="upload-doc-type">Document Type</label>
+                                <select id="upload-doc-type" class="select-styled" required>
+                                    <option value="cv">Curriculum Vitae (CV) / Resume</option>
+                                    <option value="cover_letter">Cover Letter</option>
+                                    <option value="research_statement">Research Statement</option>
+                                    <option value="teaching_statement">Teaching Statement</option>
+                                    <option value="portfolio">Portfolio / References</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="upload-doc-version">Version Identifier</label>
+                                <input type="text" id="upload-doc-version" class="input-styled" placeholder="e.g. Academic 2026, ML Engineer" required>
+                            </div>
+                        </div>
+
+                        <div class="dropzone" id="doc-dropzone">
+                            <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+                            <span>Drag & drop PDF or DOCX file here or <strong>browse files</strong></span>
+                            <input type="file" id="file-input-doc" accept=".pdf,.docx,.doc,.txt" hidden>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fa-solid fa-upload"></i> Upload & Extract Text
+                        </button>
+                    </form>
+
+                    <!-- Document List -->
+                    <div class="doc-list-container">
+                        <h3>Uploaded Documents</h3>
+                        <div id="doc-list" class="doc-list">
+                            <!-- Dynamic Cards -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Profile & Field Mappings -->
+                <div class="glass-card profile-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-id-card text-accent"></i> Profile & Questionnaire Responses</h2>
+                        <p class="text-muted">Manage candidate details, contact information, education history, and EEO answers for auto-filling.</p>
+                    </div>
+
+                    <form id="form-profile-fields" class="profile-form">
+                        <div class="profile-section">
+                            <h3><i class="fa-solid fa-user"></i> Personal Information</h3>
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label>First Name</label>
+                                    <input type="text" data-key="first_name" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Last Name</label>
+                                    <input type="text" data-key="last_name" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Email Address</label>
+                                    <input type="email" data-key="email" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Phone Number</label>
+                                    <input type="tel" data-key="phone" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>LinkedIn URL</label>
+                                    <input type="url" data-key="linkedin" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>GitHub / Portfolio URL</label>
+                                    <input type="url" data-key="github" class="input-styled profile-field">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3><i class="fa-solid fa-graduation-cap"></i> Education & Experience</h3>
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label>Highest Degree</label>
+                                    <input type="text" data-key="highest_degree" class="input-styled profile-field" placeholder="e.g. Ph.D. in Computer Science">
+                                </div>
+                                <div class="form-group">
+                                    <label>University / Institution</label>
+                                    <input type="text" data-key="university" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Field of Study / Major</label>
+                                    <input type="text" data-key="major" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Years of Experience</label>
+                                    <input type="text" data-key="years_experience" class="input-styled profile-field">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h3><i class="fa-solid fa-user-shield"></i> Equal Employment Opportunity (EEO)</h3>
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label>Gender Self-ID</label>
+                                    <input type="text" data-key="eeo_gender" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Race / Ethnicity Self-ID</label>
+                                    <input type="text" data-key="eeo_ethnicity" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Veteran Status</label>
+                                    <input type="text" data-key="eeo_veteran" class="input-styled profile-field">
+                                </div>
+                                <div class="form-group">
+                                    <label>Disability Status</label>
+                                    <input type="text" data-key="eeo_disability" class="input-styled profile-field">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-accent btn-lg">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Profile Data
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 5: AI Settings -->
+        <section id="tab-settings" class="tab-content">
+            <div class="settings-grid">
+                <div class="glass-card settings-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-microchip text-accent"></i> Local LLM Intelligence Settings</h2>
+                        <p class="text-muted">Configure local Ollama or llama.cpp connection and model selections. All models run strictly on your machine.</p>
+                    </div>
+
+                    <form id="form-settings" class="settings-form">
+                        <div class="form-group">
+                            <label for="input-ollama-url">Local Ollama / llama.cpp Server URL</label>
+                            <input type="url" id="input-ollama-url" class="input-styled" value="http://localhost:11434" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="select-llm-model">Target 8B Model Selection</label>
+                            <select id="select-llm-model" class="select-styled">
+                                <option value="llama3:8b">Llama 3 8B (Recommended)</option>
+                                <option value="qwen2.5:7b">Qwen 2.5 7B</option>
+                                <option value="gemma2:9b">Gemma 2 9B / 14B</option>
+                                <option value="mistral:7b">Mistral 7B</option>
+                            </select>
+                        </div>
+
+                        <div class="schema-info-box">
+                            <i class="fa-solid fa-code text-accent"></i>
+                            <div>
+                                <strong>Strict JSON Schema Enforcement Active</strong>
+                                <p class="text-muted">Prevents output parsing errors common in 8B parameter models by injecting Ollama structured JSON schemas into LLM generation requests.</p>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" id="btn-test-ollama">
+                                <i class="fa-solid fa-plug"></i> Test Local LLM Connection
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Settings
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="llm-health-output" class="health-output-box hidden">
+                        <!-- Diagnostic output -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal: Add/Edit Application -->
+    <div id="modal-app" class="modal-overlay hidden">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3 id="modal-app-title">Add Job Application</h3>
+                <button class="modal-close" id="btn-close-app-modal">&times;</button>
+            </div>
+            <form id="form-app-modal">
+                <input type="hidden" id="modal-app-id">
+                <div class="form-group">
+                    <label for="modal-job-title">Job Title</label>
+                    <input type="text" id="modal-job-title" class="input-styled" required placeholder="e.g. Assistant Professor / Senior ML Engineer">
+                </div>
+                <div class="form-group">
+                    <label for="modal-company">Institution or Company</label>
+                    <input type="text" id="modal-company" class="input-styled" required placeholder="e.g. Harvard University / Google">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="modal-job-type">Job Type</label>
+                        <select id="modal-job-type" class="select-styled">
+                            <option value="industry">Industry</option>
+                            <option value="academic">Academic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="modal-status">Status</label>
+                        <select id="modal-status" class="select-styled">
+                            <option value="saved">Saved</option>
+                            <option value="applied">Applied</option>
+                            <option value="interviewing">Interviewing</option>
+                            <option value="accepted">Accepted</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="modal-portal-url">Application Portal URL</label>
+                    <input type="url" id="modal-portal-url" class="input-styled" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label for="modal-notes">Notes / Requirements</label>
+                    <textarea id="modal-notes" class="input-styled" rows="3" placeholder="Application deadline, contacts, salary range..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-app-modal">Cancel</button>
+                    <button type="submit" class="btn btn-accent">Save Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: View Document Extracted Text -->
+    <div id="modal-doc-text" class="modal-overlay hidden">
+        <div class="modal-content glass modal-lg">
+            <div class="modal-header">
+                <h3 id="modal-doc-title">Extracted Document Text</h3>
+                <button class="modal-close" id="btn-close-doc-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre id="doc-text-content" class="doc-preview-code"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Bundles -->
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/documents.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/control_center.js"></script>
+    <script src="js/credentials.js"></script>
+    <script src="js/crawler.js"></script>
+    <script src="js/settings.js"></script>
+</body>
+</html>

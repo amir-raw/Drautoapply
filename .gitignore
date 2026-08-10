@@ -1,0 +1,20 @@
+# Python & Virtual Environments
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local Database & Uploaded Data
+jobs.db
+uploads/*
+!uploads/.gitkeep
+
+# Operating System & IDE Files
+.DS_Store
+.vscode/
+.idea/
+
+# Environment Configuration
+.env
