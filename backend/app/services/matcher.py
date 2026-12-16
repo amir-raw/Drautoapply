@@ -69,7 +69,7 @@ class FormMatcher:
                 })
                 continue
 
-            # 2. Textarea Inline Document Fallback (e.g. Teaching/Research statement requested in a text area)
+            # 2. Textarea Inline Document Fallback (e.g. Teaching/Research statement in a textarea)
             if field_type == "textarea":
                 if "teaching" in search_target and "teaching_statement" in documents:
                     matched_value = documents["teaching_statement"].extracted_text
@@ -90,14 +90,24 @@ class FormMatcher:
                     })
                     continue
 
-            # 3. Direct Key-Value Profile Matching
-            matched_value = self._find_profile_match(search_target, profile)
-            if matched_value:
+            # 3. Direct Key-Value Profile Matching (includes fixed-value rules)
+            matched_value, matched_profile_key = self._find_profile_match_with_key(search_target, profile)
+            if matched_value is not None:
+                effective_match_type = field_type
+                source_label = "fixed_rule" if matched_profile_key == "_fixed_rule" else "profile"
+
+                if field_type == "checkbox":
+                    effective_match_type = "checkbox"
+                    if isinstance(matched_value, str):
+                        matched_value = matched_value.lower() in ["yes", "true", "1", "on"]
+                elif field_type == "combobox":
+                    effective_match_type = "combobox"
+
                 results.append({
                     **field,
                     "matched_value": matched_value,
-                    "match_type": field_type,
-                    "source": "profile"
+                    "match_type": effective_match_type,
+                    "source": source_label
                 })
                 continue
 
@@ -129,7 +139,55 @@ class FormMatcher:
         return results
 
     def _find_profile_match(self, text: str, profile: Dict[str, str]) -> Optional[str]:
-        """Match common input field names to stored profile keys."""
+        """Match common input field names to stored profile keys. Returns value or None."""
+        result, _ = self._find_profile_match_with_key(text, profile)
+        return result
+
+    def _find_profile_match_with_key(
+        self, text: str, profile: Dict[str, str]
+    ) -> tuple[Optional[str], Optional[str]]:
+        """Match common input field names to stored profile keys. Returns (value, profile_key) or (None, None)."""
+        # ── Fixed-value rules: these always return a constant regardless of profile ──
+        # Issue: sponsorship → always No; work auth → always Yes;
+        # country/phone-country → always United States
+        FIXED_VALUE_RULES = [
+            # Work authorization — check before country/state so "United States" doesn't match "state"
+            (
+                ["authorized to work", "legally authorized", "legal to work",
+                 "eligible to work", "permitted to work", "right to work",
+                 "work authorization", "work permit"],
+                "Yes"
+            ),
+            # Sponsorship — specific phrases only (avoid matching "require accommodations")
+            (
+                ["require sponsorship", "need sponsorship", "visa sponsorship",
+                 "do you require sponsorship", "sponsorship needed", "need work sponsorship",
+                 "employer sponsorship", "h1b", "h-1b"],
+                "No"
+            ),
+            # Country / nationality selectors
+            (
+                ["country", "country of residence", "nationality", "country code",
+                 "phone country", "phone flag", "dial code", "country phone"],
+                "United States"
+            ),
+            # US state selector (word-boundary only; avoid "statement" and "united states")
+            (
+                [r"\bstate\b", r"\bprovince\b", r"\bregion\b"],
+                profile.get("state", "MA")
+            ),
+        ]
+
+        # Check fixed-value rules first (highest priority)
+        text_lower = text.lower()
+        for keywords, fixed_val in FIXED_VALUE_RULES:
+            for kw in keywords:
+                if kw.startswith(r"\b"):
+                    if re.search(kw, text_lower) and "united states" not in text_lower:
+                        return fixed_val, "_fixed_rule"
+                elif kw in text_lower:
+                    return fixed_val, "_fixed_rule"
+
         field_rules = {
             "first_name": ["first name", "given name", "firstname", "fname"],
             "last_name": ["last name", "family name", "surname", "lastname", "lname"],
@@ -139,26 +197,27 @@ class FormMatcher:
             "linkedin": ["linkedin", "linkedin url", "linkedin profile"],
             "github": ["github", "github url", "github profile"],
             "website": ["website", "personal website", "portfolio url"],
-            "address": ["address", "street address", "city", "location", "zip"],
+            "address": ["address", "street address", "city", "zip", "postal"],
             "highest_degree": ["highest degree", "degree", "education level", "qualification"],
             "university": ["university", "school", "college", "institution"],
             "major": ["major", "field of study", "discipline", "department"],
+            "current_role": ["current role", "current job", "current title", "job title", "position title"],
+            "years_experience": ["years of experience", "years experience", "experience years", "how many years"],
             "salary_expectation": ["desired salary", "expected salary", "salary expectation", "compensation"],
             "start_date": ["start date", "available date", "notice period", "when can you start"],
-            "relocation": ["willing to relocate", "relocate", "relocation"],
-            "eeo_gender": ["gender", "sex"],
+            "relocation": ["willing to relocate", "open to relocation", "relocation"],
+            "eeo_gender": ["gender", "sex", "gender identity"],
             "eeo_ethnicity": ["race", "ethnicity", "hispanic"],
-            "eeo_veteran": ["veteran", "military"],
-            "eeo_disability": ["disability", "handicap"],
-            "work_authorization": ["work authorization", "authorized to work", "visa sponsorship", "require sponsorship"]
+            "eeo_veteran": ["veteran", "military service", "protected veteran"],
+            "eeo_disability": ["disability", "handicap", "disability status"],
         }
 
         for p_key, keywords in field_rules.items():
-            if any(kw in text for kw in keywords):
+            if any(kw in text_lower for kw in keywords):
                 if p_key in profile:
-                    return profile[p_key]
+                    return profile[p_key], p_key
 
-        return None
+        return None, None
 
     def _generate_answer_with_llm(
         self,

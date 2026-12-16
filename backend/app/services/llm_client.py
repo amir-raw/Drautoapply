@@ -2,13 +2,13 @@ import json
 import re
 import httpx
 from typing import Dict, Any, Optional
-from backend.app.config import OLLAMA_URL, DEFAULT_MODEL, LLAMA_CPP_URL
+from backend.app import config
 
 
 class LLMClient:
-    def __init__(self, base_url: str = OLLAMA_URL, model: str = DEFAULT_MODEL):
-        self.base_url = base_url.rstrip('/')
-        self.model = model
+    def __init__(self, base_url: Optional[str] = None, model: Optional[str] = None):
+        self.base_url = (base_url or config.OLLAMA_URL).rstrip("/")
+        self.model = model or config.DEFAULT_MODEL
 
     def check_health(self) -> Dict[str, Any]:
         """Check if local Ollama or llama.cpp server is reachable."""
@@ -28,11 +28,11 @@ class LLMClient:
 
         # Try llama.cpp endpoint check
         try:
-            resp = httpx.get(f"{LLAMA_CPP_URL}/health", timeout=2.0)
+            resp = httpx.get(f"{config.LLAMA_CPP_URL}/health", timeout=2.0)
             if resp.status_code == 200:
                 return {
                     "online": True,
-                    "url": LLAMA_CPP_URL,
+                    "url": config.LLAMA_CPP_URL,
                     "available_models": ["llama.cpp"],
                     "current_model": "llama.cpp"
                 }
@@ -73,13 +73,13 @@ class LLMClient:
                 resp = httpx.post(
                     f"{self.base_url}/api/generate",
                     json=payload,
-                    timeout=30.0
+                    timeout=120.0  # CV-rewrite prompts can be large; 30s is too short
                 )
                 if resp.status_code == 200:
                     res_data = resp.json()
                     raw_response = res_data.get("response", "")
                     parsed = self._clean_and_parse_json(raw_response)
-                    if parsed:
+                    if parsed is not None:
                         return parsed
             except Exception as e:
                 print(f"[LLMClient Attempt {attempt + 1}] Ollama call note: {e}")
@@ -96,15 +96,18 @@ class LLMClient:
             cleaned = re.sub(r"```$", "", cleaned).strip()
 
         try:
-            return json.loads(cleaned)
+            obj = json.loads(cleaned)
+            return obj if isinstance(obj, dict) else None
         except Exception:
-            # Match first JSON object pattern
-            match = re.search(r"(\{.*\})", cleaned, re.DOTALL)
-            if match:
-                try:
-                    return json.loads(match.group(1))
-                except Exception:
-                    pass
+            decoder = json.JSONDecoder()
+            for idx, ch in enumerate(cleaned):
+                if ch == "{":
+                    try:
+                        obj, _ = decoder.raw_decode(cleaned, idx)
+                        if isinstance(obj, dict):
+                            return obj
+                    except Exception:
+                        continue
         return None
 
     def _heuristic_json_fallback(self, prompt: str) -> Dict[str, Any]:

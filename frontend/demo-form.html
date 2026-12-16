@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acme Tech Solutions - Senior AI Engineer Application (Demo Form)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 35px 45px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        h1 { font-size: 24px; color: #1a2b4c; margin-bottom: 5px; }
+        p.subtitle { color: #666; font-size: 14px; margin-bottom: 30px; }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #444;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="url"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        .radio-group, .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .radio-label, .checkbox-label {
+            font-weight: normal;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .btn-submit {
+            background: #27ae60;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 30px;
+        }
+        .btn-submit:hover {
+            background: #219150;
+        }
+        .success-banner {
+            display: none;
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Acme Tech Solutions</h1>
+        <p class="subtitle">Position: Senior Artificial Intelligence Engineer | Job ID: #AI-2026</p>
+
+        <div id="success-banner" class="success-banner">
+            ✅ Application submitted successfully! Thank you for applying.
+        </div>
+
+        <form id="application_form" onsubmit="event.preventDefault(); document.getElementById('success-banner').style.display='block';">
+            
+            <div class="section-title">Personal Information</div>
+            
+            <div class="form-group">
+                <label for="first_name">First Name *</label>
+                <input type="text" id="first_name" name="first_name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="last_name">Last Name *</label>
+                <input type="text" id="last_name" name="last_name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number *</label>
+                <input type="tel" id="phone" name="phone" required>
+            </div>
+
+            <div class="form-group">
+                <label for="linkedin">LinkedIn Profile URL</label>
+                <input type="url" id="linkedin" name="linkedin">
+            </div>
+
+            <div class="form-group">
+                <label for="github">GitHub Profile / Portfolio</label>
+                <input type="url" id="github" name="github">
+            </div>
+
+            <div class="section-title">Professional Experience & Education</div>
+
+            <div class="form-group">
+                <label for="current_role">Current Job Title</label>
+                <input type="text" id="current_role" name="current_role">
+            </div>
+
+            <div class="form-group">
+                <label for="highest_degree">Highest Level of Education</label>
+                <select id="highest_degree" name="highest_degree">
+                    <option value="">-- Select Degree --</option>
+                    <option value="High School">High School Diploma</option>
+                    <option value="Associate">Associate Degree</option>
+                    <option value="Bachelor">Bachelor's Degree</option>
+                    <option value="Master">Master's Degree</option>
+                    <option value="Ph.D.">Ph.D. / Doctorate</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="university">University / Institution</label>
+                <input type="text" id="university" name="university">
+            </div>
+
+            <div class="form-group">
+                <label for="years_experience">Years of Relevant Experience</label>
+                <input type="text" id="years_experience" name="years_experience">
+            </div>
+
+            <div class="form-group">
+                <label for="salary_expectation">Salary Expectations</label>
+                <input type="text" id="salary_expectation" name="salary_expectation">
+            </div>
+
+            <div class="form-group">
+                <label for="work_authorization">Are you legally authorized to work in the United States?</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="work_auth" value="Yes" id="work_auth_yes"> Yes, authorized to work
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="work_auth" value="No" id="work_auth_no"> No, requires sponsorship
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="relocation" name="relocation" value="yes">
+                    Are you open to relocation if required?
+                </label>
+            </div>
+
+            <div class="section-title">Documents & Custom Questions</div>
+
+            <div class="form-group">
+                <label for="resume">Attach Resume / CV *</label>
+                <input type="file" id="resume" name="resume" accept=".pdf,.docx,.doc,.txt">
+            </div>
+
+            <div class="form-group">
+                <label for="cover_letter">Cover Letter / Professional Summary</label>
+                <textarea id="cover_letter" name="cover_letter" rows="5" placeholder="Tell us why you are a great fit for this role..."></textarea>
+            </div>
+
+            <div class="section-title">Equal Employment Opportunity (EEO)</div>
+
+            <div class="form-group">
+                <label for="eeo_gender">Gender Self-Identification</label>
+                <select id="eeo_gender" name="eeo_gender">
+                    <option value="">-- Select --</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Non-Binary">Non-Binary</option>
+                    <option value="Decline to Self-Identify">Decline to Self-Identify</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="eeo_veteran">Protected Veteran Status</label>
+                <select id="eeo_veteran" name="eeo_veteran">
+                    <option value="">-- Select --</option>
+                    <option value="I am a protected veteran">I am a protected veteran</option>
+                    <option value="I am not a protected veteran">I am not a protected veteran</option>
+                    <option value="Decline to Self-Identify">Decline to Self-Identify</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="eeo_disability">Disability Status</label>
+                <select id="eeo_disability" name="eeo_disability">
+                    <option value="">-- Select --</option>
+                    <option value="Yes, I have a disability">Yes, I have a disability</option>
+                    <option value="No, I do not have a disability">No, I do not have a disability</option>
+                    <option value="Decline to Self-Identify">Decline to Self-Identify</option>
+                </select>
+            </div>
+
+            <button type="submit" id="submit_button" class="btn-submit">Submit Application</button>
+        </form>
+    </div>
+</body>
+</html>

@@ -1,5 +1,5 @@
 from typing import List, Dict
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
 from backend.app.models import FieldMapping
@@ -24,18 +24,23 @@ def update_profile_batch(
     payload: UserProfileUpdate,
     db: Session = Depends(get_db)
 ):
+    keys = [item.field_key for item in payload.mappings]
+    existing_map = {
+        m.field_key: m
+        for m in db.query(FieldMapping).filter(FieldMapping.field_key.in_(keys)).all()
+    } if keys else {}
+
     for item in payload.mappings:
-        existing = db.query(FieldMapping).filter(FieldMapping.field_key == item.field_key).first()
+        existing = existing_map.get(item.field_key)
         if existing:
             existing.field_category = item.field_category
             existing.field_value = item.field_value
         else:
-            new_map = FieldMapping(
+            db.add(FieldMapping(
                 field_category=item.field_category,
                 field_key=item.field_key,
                 field_value=item.field_value
-            )
-            db.add(new_map)
+            ))
 
     db.commit()
     return {"message": "Profile updated successfully"}
@@ -69,9 +74,14 @@ def seed_default_profile(db: Session = Depends(get_db)):
         ("custom", "work_authorization", "Authorized to work in the United States without sponsorship")
     ]
 
+    existing_keys = {
+        m.field_key
+        for m in db.query(FieldMapping.field_key).filter(
+            FieldMapping.field_key.in_([k for _, k, _ in defaults])
+        ).all()
+    }
     for cat, key, val in defaults:
-        existing = db.query(FieldMapping).filter(FieldMapping.field_key == key).first()
-        if not existing:
+        if key not in existing_keys:
             db.add(FieldMapping(field_category=cat, field_key=key, field_value=val))
 
     db.commit()

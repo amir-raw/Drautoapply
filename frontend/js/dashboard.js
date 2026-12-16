@@ -114,11 +114,11 @@ function renderKanban(apps) {
                     <i class="fa-solid fa-building"></i> ${escapeHtml(app.institution_or_company)}
                 </div>
                 <div class="job-card-meta">
-                    <span class="badge-tag ${app.job_type}">${app.job_type}</span>
+                    <span class="badge-tag ${escapeHtml(app.job_type)}">${escapeHtml(app.job_type)}</span>
                 </div>
                 <div class="job-card-footer">
                     <span><i class="fa-regular fa-calendar"></i> ${app.applied_date ? new Date(app.applied_date).toLocaleDateString() : 'Saved'}</span>
-                    ${app.portal_url ? `<a href="${app.portal_url}" target="_blank" onclick="event.stopPropagation()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Portal</a>` : ''}
+                    ${app.portal_url ? `<a href="${safeUrl(app.portal_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Portal</a>` : ''}
                 </div>
             </div>
         `).join('') || '<div class="text-muted" style="font-size:12px; text-align:center; padding: 20px 0;">No applications</div>';
@@ -133,8 +133,8 @@ function renderTable(apps) {
         <tr>
             <td><strong>${escapeHtml(app.job_title)}</strong></td>
             <td>${escapeHtml(app.institution_or_company)}</td>
-            <td><span class="badge-tag ${app.job_type}">${app.job_type}</span></td>
-            <td><span class="status-indicator ${app.status}"></span> ${app.status}</td>
+            <td><span class="badge-tag ${escapeHtml(app.job_type)}">${escapeHtml(app.job_type)}</span></td>
+            <td><span class="status-indicator ${escapeHtml(app.status)}"></span> ${escapeHtml(app.status)}</td>
             <td>${app.applied_date ? new Date(app.applied_date).toLocaleDateString() : '-'}</td>
             <td>
                 <button class="btn btn-secondary" style="padding:4px 8px; font-size:12px;" onclick="openAppModal(${app.id})">Edit</button>
@@ -219,10 +219,6 @@ async function deleteApp(id) {
     } catch (err) {
         showToast('Delete error: ' + err.message, 'error');
     }
-}
-
-function escapeHtml(str) {
-    return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 window.loadDashboard = loadDashboard;

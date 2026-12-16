@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/applications", tags=["applications"])
 @router.get("/", response_model=List[ApplicationResponse])
 def list_applications(
     job_type: Optional[str] = Query(None, pattern="^(academic|industry)$"),
-    status: Optional[str] = Query(None),
+    status: Optional[str] = Query(None, pattern="^(saved|applied|interviewing|rejected|accepted)$"),
     db: Session = Depends(get_db)
 ):
     query = db.query(Application)

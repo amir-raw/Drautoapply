@@ -5,10 +5,17 @@ from backend.app.main import app
 from backend.app.services.doc_parser import extract_text_from_file
 from backend.app.services.llm_client import LLMClient
 from backend.app.services.matcher import FormMatcher
+from backend.app.services.playwright_engine import should_pause_for_review
 from backend.app.database import SessionLocal
 from backend.app.config import BASE_DIR
 
 client = TestClient(app)
+
+
+def test_review_pause_logic():
+    assert should_pause_for_review(False, True) is True
+    assert should_pause_for_review(True, True) is False
+    assert should_pause_for_review(False, False) is False
 
 
 def test_health_check_endpoint():
@@ -109,3 +116,90 @@ def test_llm_json_client():
     raw_markdown = "```json\n{\"status\": \"ok\", \"count\": 5}\n```"
     parsed = llm._clean_and_parse_json(raw_markdown)
     assert parsed == {"status": "ok", "count": 5}
+
+    noisy = "Note {ignore this} here is output: {\"score\": 88} and trailing {braces}"
+    assert llm._clean_and_parse_json(noisy) == {"score": 88}
+
+
+def test_llm_client_reads_runtime_config():
+    from backend.app import config
+    orig_url, orig_model = config.OLLAMA_URL, config.DEFAULT_MODEL
+    try:
+        config.OLLAMA_URL = "http://127.0.0.1:19999/"
+        config.DEFAULT_MODEL = "qwen2.5:7b"
+        llm = LLMClient()
+        assert llm.base_url == "http://127.0.0.1:19999"
+        assert llm.model == "qwen2.5:7b"
+    finally:
+        config.OLLAMA_URL, config.DEFAULT_MODEL = orig_url, orig_model
+
+
+def test_matcher_statement_and_work_auth_rules():
+    db = SessionLocal()
+    try:
+        matcher = FormMatcher(db)
+        fields = [
+            {"id": "stmt", "name": "personal_statement", "label": "Personal Statement", "type": "textarea"},
+            {"id": "auth", "name": "work_auth", "label": "Are you authorized to work in the United States?", "type": "text"},
+            {"id": "accomm", "name": "accomm", "label": "Do you require accommodations?", "type": "text"},
+            {"id": "state", "name": "state", "label": "State / Province", "type": "text"},
+        ]
+        matched = matcher.match_fields(fields)
+        by_id = {m["id"]: m["matched_value"] for m in matched}
+        assert by_id["stmt"] != "MA"
+        assert by_id["auth"] == "Yes"
+        assert by_id["accomm"] != "No"
+        assert by_id["state"] == "MA"
+    finally:
+        db.close()
+
+
+def test_application_response_includes_metadata_fields():
+    payload = {
+        "job_title": "ML Research Scientist",
+        "institution_or_company": "Test Lab",
+        "job_type": "industry",
+        "status": "saved",
+    }
+    res = client.post("/api/applications/", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+    try:
+        for key in ("fit_score", "url_hash", "source_platform", "tailored_summary", "tailored_cover_letter_path"):
+            assert key in data
+    finally:
+        client.delete(f"/api/applications/{data['id']}")
+
+
+def test_analytics_zero_fit_score():
+    from backend.app.models import Application
+    db = SessionLocal()
+    app_row = Application(
+        job_title="Zero Fit Test",
+        institution_or_company="Test Co",
+        job_type="industry",
+        status="saved",
+        fit_score=0,
+    )
+    db.add(app_row)
+    db.commit()
+    db.refresh(app_row)
+    try:
+        res = client.get("/api/analytics/summary")
+        assert res.status_code == 200
+        assert res.json()["rates"]["avg_fit_score"] is not None
+    finally:
+        db.delete(app_row)
+        db.commit()
+        db.close()
+
+
+def test_portal_strategies_icims_and_interfolio():
+    import inspect
+    from playwright.async_api import Page
+    from backend.app.services.portal_strategies import ICIMSStrategy, InterfolioStrategy
+    from backend.app.services.portal_strategies import interfolio_strategy
+
+    assert InterfolioStrategy is interfolio_strategy.InterfolioStrategy
+    sig = inspect.signature(ICIMSStrategy.prepare)
+    assert sig.return_annotation is Page

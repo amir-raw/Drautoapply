@@ -78,9 +78,5 @@ async function deleteCredential(id) {
     }
 }
 
-function escapeHtml(str) {
-    return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 window.loadCredentials = loadCredentials;
 window.deleteCredential = deleteCredential;

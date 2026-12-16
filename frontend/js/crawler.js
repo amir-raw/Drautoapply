@@ -45,18 +45,14 @@ async function handleRunCrawler(e) {
         });
 
         // Display logs
-        let htmlLogs = (result.logs || []).map(l => `
-            <div class="log-line ${l.status}">
-                [${l.step}] ${escapeHtml(l.message)}
-            </div>
-        `).join('');
+        let htmlLogs = renderLogEntries(result.logs);
 
         if (result.jobs && result.jobs.length) {
             htmlLogs += `<div class="log-line completed" style="margin-top:12px; font-weight:bold;">=== Discovered Job Postings (${result.jobs.length}) ===</div>`;
             htmlLogs += result.jobs.map(j => `
                 <div class="log-line text-muted" style="padding-left:12px;">
-                    📌 <strong>${escapeHtml(j.title)}</strong> @ ${escapeHtml(j.company)} [Status: ${j.apply_status || 'saved'}]<br>
-                    <a href="${j.url}" target="_blank" style="color:var(--primary); font-size:11px;">${escapeHtml(j.url)}</a>
+                    📌 <strong>${escapeHtml(j.title)}</strong> @ ${escapeHtml(j.company)} [Status: ${escapeHtml(j.apply_status || 'saved')}]<br>
+                    <a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-rust); font-size:11px;">${escapeHtml(j.url)}</a>
                 </div>
             `).join('');
         }
@@ -79,8 +75,4 @@ async function handleRunCrawler(e) {
         btnRun.disabled = false;
         btnRun.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Launch Autonomous Crawl & Apply';
     }
-}
-
-function escapeHtml(str) {
-    return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

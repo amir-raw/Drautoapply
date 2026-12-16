@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 from typing import List
 from pathlib import Path
@@ -19,15 +20,21 @@ def list_documents(db: Session = Depends(get_db)):
 
 
 @router.post("/upload", response_model=DocumentResponse)
-async def upload_document(
+def upload_document(
     doc_type: str = Form(..., pattern="^(cv|cover_letter|research_statement|teaching_statement|portfolio)$"),
     version_name: str = Form(...),
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
-    ext = Path(file.filename).suffix
-    save_filename = f"{doc_type}_{version_name.lower().replace(' ', '_')}{ext}"
-    dest_path = UPLOAD_DIR / save_filename
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Uploaded file must have a filename")
+
+    ext = Path(file.filename).suffix.lower()
+    safe_version = re.sub(r"[^a-zA-Z0-9_-]+", "_", version_name.strip().lower()).strip("_") or "default"
+    save_filename = f"{doc_type}_{safe_version}{ext}"
+    dest_path = (UPLOAD_DIR / save_filename).resolve()
+    if not dest_path.is_relative_to(UPLOAD_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Invalid filename")
 
     # Save file locally
     with open(dest_path, "wb") as buffer:
@@ -39,6 +46,11 @@ async def upload_document(
     # Existing document of type check
     existing = db.query(Document).filter(Document.type == doc_type, Document.version_name == version_name).first()
     if existing:
+        if existing.file_path and existing.file_path != str(dest_path) and os.path.exists(existing.file_path):
+            try:
+                os.remove(existing.file_path)
+            except OSError:
+                pass
         existing.file_path = str(dest_path)
         existing.extracted_text = extracted_text
         doc_record = existing

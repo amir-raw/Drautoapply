@@ -1,7 +1,6 @@
 // Settings & AI Diagnostics Controller
 document.addEventListener('DOMContentLoaded', () => {
     initSettingsEvents();
-    checkOllamaHealth();
 });
 
 function initSettingsEvents() {
@@ -30,14 +29,30 @@ async function checkOllamaHealth() {
             }
         }
 
+        const urlInput = document.getElementById('input-ollama-url');
+        const modelSelect = document.getElementById('select-llm-model');
+        if (urlInput && health.url) urlInput.value = health.url;
+        if (modelSelect && health.current_model) {
+            if (!Array.from(modelSelect.options).some(o => o.value === health.current_model)) {
+                const opt = document.createElement('option');
+                opt.value = health.current_model;
+                opt.textContent = health.current_model;
+                modelSelect.appendChild(opt);
+            }
+            modelSelect.value = health.current_model;
+        }
+
         if (outputBox) {
             outputBox.classList.remove('hidden');
+            const modelsText = (health.available_models && health.available_models.length)
+                ? health.available_models.map(escapeHtml).join(', ')
+                : 'None detected';
             outputBox.innerHTML = `
                 <div style="font-family: var(--font-mono); font-size:12px;">
                     <strong>Status:</strong> ${health.online ? '<span style="color:#34d399">ONLINE</span>' : '<span style="color:#f87171">OFFLINE / UNREACHABLE</span>'}<br>
-                    <strong>Host URL:</strong> ${health.url}<br>
-                    <strong>Active Model:</strong> ${health.current_model}<br>
-                    <strong>Available Models:</strong> ${health.available_models.length ? health.available_models.join(', ') : 'None detected'}
+                    <strong>Host URL:</strong> ${escapeHtml(health.url)}<br>
+                    <strong>Active Model:</strong> ${escapeHtml(health.current_model)}<br>
+                    <strong>Available Models:</strong> ${modelsText}
                 </div>
             `;
         }
@@ -45,6 +60,10 @@ async function checkOllamaHealth() {
         if (pill) {
             pill.querySelector('.status-dot').className = 'status-dot offline';
             pill.querySelector('.status-label').textContent = 'Local LLM: Server Offline';
+        }
+        if (outputBox) {
+            outputBox.classList.remove('hidden');
+            outputBox.innerHTML = `<div style="font-family: var(--font-mono); font-size:12px; color:#f87171;">Failed to reach backend health endpoint: ${escapeHtml(err.message)}</div>`;
         }
     }
 }

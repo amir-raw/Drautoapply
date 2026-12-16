@@ -13,16 +13,15 @@ class ApplicationBase(BaseModel):
     notes: Optional[str] = None
 
 
-class ApplicationCreate(ApplicationBase):
-    pass
+ApplicationCreate = ApplicationBase
 
 
 class ApplicationUpdate(BaseModel):
     job_title: Optional[str] = None
     institution_or_company: Optional[str] = None
-    job_type: Optional[str] = None
+    job_type: Optional[str] = Field(default=None, pattern="^(academic|industry)$")
     portal_url: Optional[str] = None
-    status: Optional[str] = None
+    status: Optional[str] = Field(default=None, pattern="^(saved|applied|interviewing|rejected|accepted)$")
     applied_date: Optional[datetime] = None
     notes: Optional[str] = None
 
@@ -30,6 +29,13 @@ class ApplicationUpdate(BaseModel):
 class ApplicationResponse(ApplicationBase):
     id: int
     applied_date: Optional[datetime] = None
+    fit_score: Optional[int] = None
+    url_hash: Optional[str] = None
+    source_platform: Optional[str] = None
+    job_description: Optional[str] = None
+    tailored_cover_letter_path: Optional[str] = None
+    tailored_summary: Optional[str] = None
+    job_analysis_json: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -58,8 +64,7 @@ class FieldMappingBase(BaseModel):
     field_value: str
 
 
-class FieldMappingCreate(FieldMappingBase):
-    pass
+FieldMappingCreate = FieldMappingBase
 
 
 class FieldMappingResponse(FieldMappingBase):
@@ -97,8 +102,7 @@ class CredentialBase(BaseModel):
     password: str
 
 
-class CredentialCreate(CredentialBase):
-    pass
+CredentialCreate = CredentialBase
 
 
 class CredentialResponse(BaseModel):
@@ -114,8 +118,8 @@ class CredentialResponse(BaseModel):
 class CrawlRequest(BaseModel):
     query: str
     location: Optional[str] = "Remote"
-    platform: str = Field(default="all", pattern="^(all|linkedin|workday|indeed)$")
-    max_results: int = Field(default=5, ge=1, le=20)
+    platform: str = Field(default="all", pattern="^(all|higheredjobs|academic|linkedin|workday|indeed)$")
+    max_results: int = Field(default=5, ge=1, le=50)
     auto_apply: bool = False  # If True, automatically auto-fill & submit each crawled job!
 
 
@@ -127,6 +131,9 @@ class CrawledJobItem(BaseModel):
     job_type: str = "industry"
     application_id: Optional[int] = None
     apply_status: Optional[str] = "saved"
+    fit_score: Optional[int] = None
+    is_recommended: Optional[bool] = None
+    source: Optional[str] = None
 
 
 class CrawlResponse(BaseModel):

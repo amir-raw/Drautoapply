@@ -15,14 +15,14 @@ function initDocumentEvents() {
         dropzone.addEventListener('click', () => fileInput.click());
         dropzone.addEventListener('dragover', (e) => {
             e.preventDefault();
-            dropzone.style.borderColor = 'var(--primary)';
+            dropzone.style.borderColor = 'var(--accent-rust)';
         });
         dropzone.addEventListener('dragleave', () => {
-            dropzone.style.borderColor = 'var(--border-color)';
+            dropzone.style.borderColor = 'var(--border)';
         });
         dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
-            dropzone.style.borderColor = 'var(--border-color)';
+            dropzone.style.borderColor = 'var(--border)';
             if (e.dataTransfer.files.length) {
                 fileInput.files = e.dataTransfer.files;
                 showToast(`Selected file: ${e.dataTransfer.files[0].name}`, 'info');
@@ -34,13 +34,32 @@ function initDocumentEvents() {
         form.addEventListener('submit', handleUploadDocument);
     }
 
-    // Doc text preview modal close
+    // ── Doc text preview modal — multiple close vectors ──────────────────────
+    const modal    = document.getElementById('modal-doc-text');
     const btnClose = document.getElementById('btn-close-doc-modal');
+
+    function closeDocModal() {
+        if (modal) modal.classList.add('hidden');
+    }
+
+    // 1) × button
     if (btnClose) {
-        btnClose.addEventListener('click', () => {
-            document.getElementById('modal-doc-text').classList.add('hidden');
+        btnClose.addEventListener('click', closeDocModal);
+    }
+
+    // 2) Click on the dark overlay backdrop (outside the modal content box)
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeDocModal();
         });
     }
+
+    // 3) Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            closeDocModal();
+        }
+    });
 }
 
 async function loadDocuments() {
@@ -67,14 +86,14 @@ function renderDocuments() {
                 <i class="fa-solid fa-file-pdf"></i>
                 <div>
                     <div class="doc-title">${formatDocType(doc.type)} (${escapeHtml(doc.version_name)})</div>
-                    <div class="doc-meta">Updated: ${new Date(doc.updated_at).toLocaleDateString()} | Path: ${escapeHtml(doc.file_path.split('/').pop())}</div>
+                    <div class="doc-meta">Updated: ${new Date(doc.updated_at).toLocaleDateString()} | ${escapeHtml((doc.file_path || '').split(/[/\\]/).pop())}</div>
                 </div>
             </div>
             <div style="display:flex; gap:8px;">
-                <button class="btn btn-secondary" style="padding:4px 8px; font-size:12px;" onclick="viewDocText(${doc.id})">
+                <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="viewDocText(${doc.id})">
                     <i class="fa-solid fa-eye"></i> View Text
                 </button>
-                <button class="btn btn-secondary" style="padding:4px 8px; font-size:12px; color:#ef4444;" onclick="deleteDoc(${doc.id})">
+                <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px; color:var(--status-rejected);" onclick="deleteDoc(${doc.id})">
                     <i class="fa-solid fa-trash"></i>
                 </button>
             </div>
@@ -90,7 +109,7 @@ function formatDocType(type) {
         'teaching_statement': 'Teaching Statement',
         'portfolio': 'Portfolio / References'
     };
-    return map[type] || type.toUpperCase();
+    return map[type] || escapeHtml(String(type || '').toUpperCase());
 }
 
 async function handleUploadDocument(e) {
@@ -110,11 +129,10 @@ async function handleUploadDocument(e) {
     formData.append('file', fileInput.files[0]);
 
     try {
-        const res = await fetch('/api/documents/upload', {
+        await apiFetch('/documents/upload', {
             method: 'POST',
             body: formData
         });
-        if (!res.ok) throw new Error('Upload failed');
 
         showToast('Document uploaded & text extracted successfully!', 'success');
         document.getElementById('form-upload-doc').reset();
@@ -128,8 +146,8 @@ function viewDocText(id) {
     const doc = uploadedDocuments.find(d => d.id === id);
     if (!doc) return;
 
-    document.getElementById('modal-doc-title').textContent = `${formatDocType(doc.type)} - Extracted Text`;
-    document.getElementById('doc-text-content').textContent = doc.extracted_text || 'No text extracted.';
+    document.getElementById('modal-doc-title').textContent = `${formatDocType(doc.type)} — Extracted Text`;
+    document.getElementById('doc-text-content').textContent = doc.extracted_text || 'No text was extracted from this document.';
     document.getElementById('modal-doc-text').classList.remove('hidden');
 }
 
@@ -142,10 +160,6 @@ async function deleteDoc(id) {
     } catch (err) {
         showToast('Error deleting document: ' + err.message, 'error');
     }
-}
-
-function escapeHtml(str) {
-    return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 window.loadDocuments = loadDocuments;
